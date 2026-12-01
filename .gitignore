@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+# esbuild output (scripts/build_vendor.py copies the final files into public/vendor/)
+.vendor-build/
+# single-file Worker bundle made by `scripts/release.py --bundle`
+.deploy/
+*.log
+.DS_Store

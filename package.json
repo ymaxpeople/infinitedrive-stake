@@ -1,0 +1,32 @@
+{
+  "name": "infinitedrive-stake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Infinite Drive (42) mobile staking page: delegate, claim, undelegate, redelegate with Keplr / Leap / MetaMask",
+  "license": "MIT",
+  "scripts": {
+    "build:vendor": "python3 scripts/build_vendor.py",
+    "release": "python3 scripts/release.py",
+    "dev": "npx wrangler dev",
+    "deploy": "python3 scripts/release.py && npx wrangler deploy"
+  },
+  "devDependencies": {
+    "@cosmjs/encoding": "0.39.0",
+    "@cosmjs/proto-signing": "0.39.0",
+    "@cosmjs/stargate": "0.39.0",
+    "@cosmjs/tendermint-rpc": "0.39.0",
+    "cosmjs-types": "0.11.0",
+    "esbuild": "0.28.2",
+    "ethers": "6.13.4"
+  },
+  "overrides": {
+    "@cosmjs/crypto": {
+      "@noble/hashes": "2.2.0",
+      "@noble/curves": "2.2.0",
+      "@scure/bip39": "2.2.0"
+    },
+    "@cosmjs/encoding": {
+      "@scure/base": "2.2.0"
+    }
+  }
+}

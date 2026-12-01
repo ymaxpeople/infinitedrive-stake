@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0a0f1c" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" href="data:," />
+  <title>Infinite Drive ステーキング — 委任 &amp; 報酬</title>
+  <style>
+    /* ---------- Design tokens ---------- */
+    :root {
+      --bg: #0a0f1c;
+      --surface: #111a2c;
+      --surface-2: #17223a;
+      --surface-3: #1d2a46;
+      --border: #26365a;
+      --border-soft: rgba(38, 54, 90, .7);
+      --text: #e9eefb;
+      --muted: #a3b0cc;
+      --faint: #7d8aa8;
+      --accent: #5aa9ff;
+      --accent-2: #7c5cff;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --tap: 48px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, .28);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, Consolas, monospace;
+      font-family: var(--font);
+      -webkit-text-size-adjust: 100%;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0; color: var(--text); min-height: 100vh; line-height: 1.5;
+      background: radial-gradient(900px 480px at 0% -10%, #17264a 0%, transparent 60%), var(--bg);
+      padding: 0 14px calc(28px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    a { color: #8ec5ff; text-underline-offset: 2px; }
+    code, .mono { font-family: var(--mono); }
+    .mono { font-size: .8rem; overflow-wrap: anywhere; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: .84rem; line-height: 1.5; margin: 0; }
+    .small { font-size: .78rem; }
+
+    /* ---------- App bar ---------- */
+    .appbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 -14px 14px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      background: rgba(10, 15, 28, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 800; font-size: .9rem; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .brand h1 { font-size: 1.02rem; margin: 0; line-height: 1.2; white-space: nowrap; }
+    .brand p { margin: 0; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 48%;
+      font-size: .72rem; padding: 5px 10px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .pill::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+    .pill.ok { color: #c7f7e3; border-color: rgba(52, 211, 153, .4); }
+    .pill.ok::before { background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); }
+    .pill.err { color: #ffd0d0; border-color: rgba(248, 113, 113, .45); }
+    .pill.err::before { background: var(--err); }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .card-head h2 { font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .count { font-size: .75rem; font-weight: 600; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 1px 8px; }
+
+    /* ---------- Form controls ---------- */
+    label, .lbl { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+    .lbl { margin: 0 0 4px; font-weight: 500; }
+    input, select, textarea {
+      width: 100%; min-height: var(--tap); font: inherit; font-size: 1rem; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 14px;
+    }
+    input::placeholder { color: var(--faint); }
+    input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(90, 169, 255, .55); outline-offset: 1px; border-color: var(--accent); }
+    select { text-overflow: ellipsis; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ---------- Buttons ---------- */
+    button {
+      -webkit-appearance: none; appearance: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: var(--tap); margin: 0; padding: 10px 16px;
+      font: inherit; font-size: .95rem; font-weight: 700; letter-spacing: .01em; line-height: 1.25; color: #fff;
+      border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
+      background: linear-gradient(135deg, #3d8bff, var(--accent-2));
+      transition: transform .08s ease, filter .15s ease, opacity .15s ease;
+      touch-action: manipulation;
+    }
+    button:active:not(:disabled) { transform: scale(.98); filter: brightness(1.08); }
+    button:focus-visible { outline: 2px solid rgba(90, 169, 255, .7); outline-offset: 2px; }
+    button.secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); font-weight: 600; }
+    button.ghost { background: transparent; border-color: transparent; color: #9fcbff; font-weight: 600; width: auto; padding: 8px 10px; }
+    button.danger { background: linear-gradient(135deg, #ef5350, #d9480f); }
+    button.sm { width: auto; min-height: 44px; padding: 8px 14px; font-size: .85rem; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button[aria-busy="true"] { opacity: .8; cursor: progress; }
+    button[aria-busy="true"]::before {
+      content: ""; width: 16px; height: 16px; border-radius: 50%; flex: none;
+      border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .icon-btn {
+      flex: none; width: 44px; min-height: 44px; height: 44px; padding: 0; border-radius: 10px;
+      background: transparent; border: 1px solid transparent; color: var(--muted); font-weight: 600; font-size: .78rem;
+    }
+    .icon-btn:active:not(:disabled) { background: var(--surface-3); }
+    .icon-btn.copied { color: var(--ok); }
+
+    /* ---------- Wallet ---------- */
+    .wallet-btn {
+      flex-direction: column; gap: 2px; min-height: 64px; font-size: .95rem;
+      background: var(--surface-2); border-color: var(--border); color: var(--text);
+    }
+    .wallet-btn:active:not(:disabled) { border-color: var(--accent); }
+    .wallet-btn small { font-size: .68rem; font-weight: 500; opacity: .8; }
+    .account {
+      display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .account .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); }
+    .account .who { min-width: 0; flex: 1; }
+    .account .kind { font-size: .72rem; color: var(--muted); }
+    .account .addr { font-family: var(--mono); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .tile { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 12px; min-width: 0; }
+    .tile .big { font-size: 1.2rem; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .tile .big .unit, .unit { font-size: .75rem; font-weight: 600; color: var(--muted); margin-left: 3px; }
+    .tile .sub { font-size: .72rem; color: var(--muted); margin: 4px 0 0; overflow-wrap: anywhere; }
+
+    /* ---------- Status / notices ---------- */
+    .status {
+      margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: .84rem; line-height: 1.5;
+      background: var(--surface-2); border: 1px solid var(--border); border-left-width: 4px;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .status.err { border-color: rgba(248, 113, 113, .5); border-left-color: var(--err); color: #ffd3d3; background: rgba(248, 113, 113, .07); }
+    .status.ok { border-color: rgba(52, 211, 153, .4); border-left-color: var(--ok); color: #cff8e7; background: rgba(52, 211, 153, .06); }
+    .status a { color: inherit; font-weight: 600; }
+    .hint {
+      margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: .8rem; line-height: 1.55;
+      background: rgba(251, 191, 36, .07); border: 1px solid rgba(251, 191, 36, .28); color: #ffe4a6;
+    }
+
+    /* ---------- Validator list ---------- */
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+    .toolbar input { flex: 1; min-width: 0; }
+    .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      width: auto; min-height: 36px; padding: 6px 12px; flex: none; position: relative;
+      font-size: .8rem; font-weight: 600; color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+    }
+    .chip::after { content: ""; position: absolute; inset: -5px 0; } /* 46px tap area */
+    .chip[aria-pressed="true"] { color: #fff; background: rgba(90, 169, 255, .18); border-color: rgba(90, 169, 255, .6); }
+    .validators {
+      margin-top: 10px; max-height: min(58vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+      border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .12);
+    }
+    .val {
+      display: flex; align-items: flex-start; gap: 6px; position: relative;
+      padding: 12px 6px 12px 14px; min-height: 64px; cursor: pointer;
+      border-bottom: 1px solid var(--border-soft); border-left: 3px solid transparent;
+    }
+    .val:last-child { border-bottom: none; }
+    .val:active { background: rgba(90, 169, 255, .06); }
+    .val.active { background: rgba(90, 169, 255, .12); border-left-color: var(--accent); }
+    .val.inactive { border-left-color: rgba(251, 191, 36, .8); }
+    .val.jailed { border-left-color: var(--err); background: rgba(248, 113, 113, .05); }
+    .val.active.jailed, .val.active.inactive { background: rgba(90, 169, 255, .12); }
+    .val:focus-visible { outline: 2px solid rgba(90, 169, 255, .7); outline-offset: -2px; }
+    .vbody { flex: 1; min-width: 0; }
+    .vtop { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .val .name { font-weight: 700; font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .val .addr { font-family: var(--mono); font-size: .72rem; color: var(--faint); margin-top: 2px; }
+    .val .facts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .val .facts b { color: var(--text); font-weight: 600; }
+    .val .check { flex: none; align-self: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); margin: 0 6px; }
+    .val.active .check { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+    .vbadge { flex: none; white-space: nowrap; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .vbadge.on { color: #c7f7e3; background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .45); }
+    .vbadge.off { color: #ffe4a6; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .5); }
+    .vbadge.jail { color: #ffd3d3; background: rgba(248, 113, 113, .16); border: 1px solid rgba(248, 113, 113, .6); }
+    .rw-hint { display: inline-block; margin-top: 6px; font-size: .74rem; font-weight: 600; color: var(--ok); background: rgba(52, 211, 153, .1); border-radius: 6px; padding: 1px 6px; }
+    .empty { padding: 20px 14px; text-align: center; color: var(--muted); font-size: .86rem; }
+    .skeleton { padding: 14px; border-bottom: 1px solid var(--border-soft); }
+    .skeleton i { display: block; height: 12px; border-radius: 6px; margin: 6px 0; background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+    .skeleton i:first-child { width: 45%; height: 14px; }
+    .skeleton i:last-child { width: 70%; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    .selected-box { margin-top: 12px; }
+    .selected { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .selected .who { flex: 1; min-width: 0; }
+    .selected .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .selected .addr { font-family: var(--mono); font-size: .74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .selected.none .name { color: var(--muted); font-weight: 500; }
+    details.manual { margin-top: 8px; }
+    details summary {
+      cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; gap: 6px;
+      font-size: .84rem; color: var(--muted); user-select: none;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::before { content: "›"; display: inline-block; width: 14px; font-size: 1.1rem; transition: transform .15s; }
+    details[open] > summary::before { transform: rotate(90deg); }
+
+    /* ---------- Action tabs ---------- */
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-bottom: 14px;
+      background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 14px;
+    }
+    .tab {
+      min-height: 44px; padding: 6px 4px; font-size: .86rem; font-weight: 600; color: var(--muted);
+      background: transparent; border: 0; border-radius: 10px;
+    }
+    .tab[aria-selected="true"] { color: #fff; background: var(--surface-3); box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 8px rgba(0, 0, 0, .25); }
+    .panel-intro { margin: 0 0 12px; }
+    .amount-row { display: flex; gap: 8px; align-items: stretch; }
+    .amount-row input { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .amount-row button { width: auto; flex: none; }
+    .conv { margin: 6px 0 0; font-size: .74rem; color: var(--faint); overflow-wrap: anywhere; }
+    .stat { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 12px; min-width: 0; overflow-wrap: anywhere; }
+    .total { font-size: 1.2rem; font-weight: 750; margin: 2px 0; font-variant-numeric: tabular-nums; }
+    .cta {
+      position: sticky; bottom: 0; z-index: 5; margin: 16px -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 26, 44, 0), rgba(17, 26, 44, .96) 28%);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .cta button { min-height: 52px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+    .cta .btn-row button { box-shadow: none; }
+    .cta.stack { display: grid; gap: 8px; }
+    .cta.stack .secondary { box-shadow: none; }
+    #rewardList:not(.hidden) + .rw-empty { display: none; }
+    details.adv { margin-top: 12px; border-top: 1px solid var(--border-soft); padding-top: 4px; }
+    details.adv .row label { margin-top: 6px; }
+    .rewards { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); margin-top: 12px; overflow: hidden; }
+    .rw { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border-soft); }
+    .rw:last-child { border-bottom: none; }
+    .rw > div { flex: 1; min-width: 0; }
+    .rw .amt { font-weight: 700; font-size: .95rem; font-family: var(--font); font-variant-numeric: tabular-nums; }
+    .rw .meta { font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rw button { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: .85rem; }
+    .unb-list { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); margin-top: 10px; overflow: hidden; }
+    .unb { padding: 9px 12px; border-bottom: 1px solid var(--border-soft); font-size: .82rem; overflow-wrap: anywhere; }
+    .unb:last-child { border-bottom: none; }
+    .unb.pair { background: rgba(255, 255, 255, .03); font-weight: 650; }
+    .unb.block { color: #ffe4a6; }
+    .dst-info { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: .82rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+      background: var(--surface-2); border: 1px solid var(--border-soft); }
+    .dst-info.warn { background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .35); color: #ffe4a6; }
+    .dst-info.err { background: rgba(248, 113, 113, .08); border-color: rgba(248, 113, 113, .45); color: #ffd3d3; }
+    #redInfo, #unbondingInfo { white-space: pre-line; margin-top: 10px; }
+
+    /* ---------- Settings / footer ---------- */
+    details.card > summary { font-size: .95rem; font-weight: 700; color: var(--text); margin: -8px 0; }
+    details.card[open] > summary { margin-bottom: 8px; }
+    footer { margin: 20px 4px 0; color: var(--faint); font-size: .74rem; line-height: 1.7; }
+    footer a { color: var(--muted); }
+
+    /* ---------- Confirm dialog (bottom sheet on phones) ---------- */
+    dialog.confirm {
+      width: min(520px, calc(100vw - 20px)); max-height: calc(100vh - 32px); overflow: auto;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    }
+    dialog.confirm::backdrop { background: rgba(3, 6, 14, .7); }
+    dialog.confirm h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    dialog.confirm form { margin: 0; }
+    dialog.confirm .btn-row { margin-top: 14px; }
+    dialog.confirm dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: .86rem; }
+    dialog.confirm dt { color: var(--muted); }
+    dialog.confirm dd { margin: 0; overflow-wrap: anywhere; }
+    dialog.confirm .warnbox, dialog.confirm .infobox { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); line-height: 1.55; font-size: .84rem; }
+    dialog.confirm .warnbox { background: rgba(248, 113, 113, .08); border: 1px solid rgba(248, 113, 113, .45); color: #ffd6d6; }
+    dialog.confirm .infobox { background: rgba(52, 211, 153, .07); border: 1px solid rgba(52, 211, 153, .4); color: #cff8e7; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      z-index: 50; padding: 10px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+      background: #e9eefb; color: #0a0f1c; box-shadow: var(--shadow); pointer-events: none;
+    }
+    @media (max-width: 360px) {
+      .summary, .row, .btn-row-3 { grid-template-columns: 1fr; }
+      .tab { font-size: .8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">42</div>
+        <div>
+          <h1>Infinite Drive ステーキング</h1>
+          <p>委任・報酬・解除・乗り換え</p>
+        </div>
+      </div>
+      <div class="pill" id="chainPill" title="infinite_421018-1">未接続</div>
+    </header>
+
+    <!-- 1. Wallet -->
+    <section class="card" aria-labelledby="hWallet">
+      <div class="card-head">
+        <h2 id="hWallet">ウォレット</h2>
+        <button type="button" class="ghost sm hidden" id="btnSwitchWallet">切り替え</button>
+      </div>
+
+      <div id="connectBox">
+        <div class="btn-row-3">
+          <button type="button" class="wallet-btn" id="btnConnectKeplr">Keplr<small>Cosmos</small></button>
+          <button type="button" class="wallet-btn" id="btnConnectLeap">Leap<small>Cosmos</small></button>
+          <button type="button" class="wallet-btn" id="btnConnectMetaMask">MetaMask<small>EVM</small></button>
+        </div>
+        <div class="hint" id="mobileHint">
+          スマホでは各ウォレットアプリの<strong>アプリ内ブラウザ</strong>でこのページを開いてください。
+          MetaMask はチェーン <code>421018</code> を追加し、ステーキング用プリコンパイル（<code>0x…0800</code>）経由で委任します。
+        </div>
+      </div>
+
+      <div id="accountBox" class="hidden">
+        <div class="account">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="who">
+            <div class="kind" id="accountKind">接続中のウォレット</div>
+            <div class="addr" id="accountAddr" title="">—</div>
+          </div>
+          <button type="button" class="icon-btn" id="btnCopyAddr" aria-label="アドレスをコピー">コピー</button>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="tile">
+          <p class="lbl">利用可能な残高</p>
+          <div class="big" id="balanceText">—</div>
+        </div>
+        <div class="tile">
+          <p class="lbl">未受取の報酬</p>
+          <div class="big" id="rewardsTotal">—</div>
+          <p class="sub" id="withdrawAddrText"></p>
+        </div>
+      </div>
+      <div id="walletStatus" class="status hidden" role="status"></div>
+    </section>
+
+    <!-- 2. Validator -->
+    <section class="card" aria-labelledby="hVal">
+      <div class="card-head">
+        <h2 id="hVal">バリデータ <span class="count hidden" id="valCount"></span></h2>
+        <button type="button" class="ghost sm" id="btnLoadValidators" title="Shift+クリックで EVM プリコンパイル経由の一覧">再読み込み</button>
+      </div>
+      <div class="toolbar">
+        <input id="valSearch" type="search" placeholder="名前やアドレスで検索" autocomplete="off" spellcheck="false" aria-label="バリデータを検索" />
+      </div>
+      <div class="chips" role="group" aria-label="状態で絞り込み">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">すべて</button>
+        <button type="button" class="chip" data-filter="on" aria-pressed="false">アクティブ</button>
+        <button type="button" class="chip" data-filter="off" aria-pressed="false">非アクティブ</button>
+        <button type="button" class="chip" data-filter="jail" aria-pressed="false">ジェイル中</button>
+        <button type="button" class="chip" data-filter="mine" aria-pressed="false">報酬あり</button>
+      </div>
+      <div id="validatorList" class="validators" role="listbox" aria-label="バリデータ一覧">
+        <div class="skeleton"><i></i><i></i><i></i></div>
+        <div class="skeleton"><i></i><i></i><i></i></div>
+        <div class="skeleton"><i></i><i></i><i></i></div>
+      </div>
+      <div id="valStatus" class="status hidden" role="status"></div>
+
+      <div class="selected-box">
+        <p class="lbl">選択中のバリデータ</p>
+        <div class="selected none" id="selectedVal">
+          <div class="who">
+            <div class="name" id="selectedName">未選択（一覧からタップ）</div>
+            <div class="addr" id="selectedAddr"></div>
+          </div>
+          <button type="button" class="icon-btn" id="btnClearVal" aria-label="選択を解除">解除</button>
+        </div>
+        <details class="manual">
+          <summary>アドレスを手入力する</summary>
+          <input id="valoper" placeholder="infinitevaloper1… または 0x…" autocomplete="off" spellcheck="false" aria-label="バリデータのアドレス" />
+        </details>
+      </div>
+    </section>
+
+    <!-- 3. Actions -->
+    <section class="card" aria-label="操作">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" id="tab-delegate" aria-controls="panel-delegate" aria-selected="true">委任</button>
+        <button type="button" class="tab" role="tab" id="tab-rewards" aria-controls="panel-rewards" aria-selected="false">報酬</button>
+        <button type="button" class="tab" role="tab" id="tab-undelegate" aria-controls="panel-undelegate" aria-selected="false">解除</button>
+        <button type="button" class="tab" role="tab" id="tab-redelegate" aria-controls="panel-redelegate" aria-selected="false">乗り換え</button>
+      </div>
+
+      <!-- 委任 -->
+      <div class="panel" role="tabpanel" id="panel-delegate" aria-labelledby="tab-delegate">
+        <p class="muted panel-intro">選択中のバリデータに [42] を委任します。経路は接続中のウォレットで自動的に選ばれます（Keplr / Leap → Cosmos、MetaMask → 0x…0800）。</p>
+        <label for="amount42">委任する量</label>
+        <div class="amount-row">
+          <input id="amount42" inputmode="decimal" placeholder="0.0" autocomplete="off" />
+          <span class="unit" style="align-self:center">42</span>
+        </div>
+        <p class="conv">= <span class="mono" id="amountDrop">0 drop</span>（1 [42] = 10¹⁸ drop）</p>
+        <div id="txStatus" class="status hidden" role="status"></div>
+
+        <details class="adv">
+          <summary>詳細設定（Gas・送信経路）</summary>
+          <div class="row">
+            <div>
+              <label for="gasLimit">Gas limit（委任）</label>
+              <input id="gasLimit" value="350000" inputmode="numeric" />
+            </div>
+            <div>
+              <label for="gasPrice">Gas price (drop)</label>
+              <input id="gasPrice" value="1000000000" inputmode="numeric" title="genesis base_fee = 1e9" />
+            </div>
+          </div>
+          <p class="muted small" style="margin-top:8px">報酬受け取り: gas = 100000 + 100000 × バリデータ数。委任解除・乗り換え: 事前シミュレーション結果 × 1.4（失敗時は上の Gas limit）。MetaMask 経路はウォレットが見積もります。</p>
+          <p class="lbl" style="margin-top:12px">送信経路を指定して委任</p>
+          <div class="btn-row">
+            <button type="button" class="secondary" id="btnDelegate">Cosmos MsgDelegate</button>
+            <button type="button" class="secondary" id="btnDelegateEvm">MetaMask delegate()</button>
+          </div>
+        </details>
+
+        <div class="cta">
+          <button type="button" id="btnDelegateSmart">委任する</button>
+        </div>
+      </div>
+
+      <!-- 報酬 -->
+      <div class="panel hidden" role="tabpanel" id="panel-rewards" aria-labelledby="tab-rewards">
+        <div class="card-head" style="margin-bottom:4px">
+          <p class="muted">バリデータごとの未受取報酬です。</p>
+          <button type="button" class="ghost sm" id="btnLoadRewards">報酬を照会</button>
+        </div>
+        <div id="rewardList" class="rewards hidden"></div>
+        <div class="empty rw-empty">ウォレットを接続すると、ここにバリデータごとの報酬が表示されます。</div>
+        <div id="rewardStatus" class="status hidden" role="status"></div>
+        <div class="cta stack">
+          <button type="button" id="btnClaimAll" disabled>すべて受け取る</button>
+          <button type="button" id="btnClaimSelected" class="secondary" disabled>このバリデータの報酬</button>
+        </div>
+      </div>
+
+      <!-- 委任解除 -->
+      <div class="panel hidden" role="tabpanel" id="panel-undelegate" aria-labelledby="tab-undelegate">
+        <div id="undelegateBlock">
+          <div class="stat">
+            <p class="lbl">選択中バリデータへの委任量</p>
+            <div class="total" id="delegatedText">—</div>
+            <p class="muted small" id="delegatedSub" style="overflow-wrap:anywhere">ウォレット接続後、バリデータを選ぶと表示されます</p>
+          </div>
+          <label for="undelegateAmount42">委任解除する量</label>
+          <div class="amount-row">
+            <input id="undelegateAmount42" inputmode="decimal" placeholder="0.0" autocomplete="off" />
+            <button type="button" class="secondary" id="btnUndelegateMax">最大</button>
+          </div>
+          <p class="conv">= <span class="mono" id="undelegateDrop">0 drop</span></p>
+          <p class="muted" id="unbondingInfo">解除期間（unbonding_time）を照会中…</p>
+          <div id="unbondingList" class="unb-list hidden"></div>
+          <div id="undelegateStatus" class="status hidden" role="status"></div>
+          <div class="cta">
+            <button type="button" class="danger" id="btnUndelegate">委任解除する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 乗り換え -->
+      <div class="panel hidden" role="tabpanel" id="panel-redelegate" aria-labelledby="tab-redelegate">
+        <div id="redelegateBlock">
+          <p class="muted panel-intro">委任を解除せずに別のバリデータへ移します。待機期間はなく即時に移り、報酬も途切れません。</p>
+          <div class="stat">
+            <p class="lbl">乗り換え元（選択中のバリデータ）</p>
+            <div class="total" id="redSrcAmount">—</div>
+            <p class="muted small" id="redSrcText" style="overflow-wrap:anywhere">ウォレット接続後、上でバリデータを選ぶと表示されます</p>
+          </div>
+          <label for="redDst">乗り換え先</label>
+          <select id="redDst"><option value="">— バリデータ一覧を取得中… —</option></select>
+          <input id="redDstManual" placeholder="または手入力: infinitevaloper1… / 0x…" autocomplete="off" spellcheck="false" style="margin-top:8px" aria-label="乗り換え先を手入力" />
+          <div id="redDstInfo" class="dst-info hidden"></div>
+          <label for="redAmount42">乗り換える量</label>
+          <div class="amount-row">
+            <input id="redAmount42" inputmode="decimal" placeholder="0.0" autocomplete="off" />
+            <button type="button" class="secondary" id="btnRedMax" disabled>最大</button>
+          </div>
+          <p class="conv">= <span class="mono" id="redDrop">0 drop</span></p>
+          <p class="muted" id="redInfo">乗り換えは即時に反映されます（解除期間なし）。ただし乗り換え先からの再乗り換えは完了（21 日）まで不可、同じ組み合わせの乗り換え中エントリは最大 7 件です。</p>
+          <div id="redList" class="unb-list hidden"></div>
+          <div id="redStatus" class="status hidden" role="status"></div>
+          <div class="cta">
+            <button type="button" id="btnRedelegate">乗り換える</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Endpoints (advanced) -->
+    <details class="card" id="endpointCard">
+      <summary>接続設定（RPC）</summary>
+      <p class="muted">既定値は<a href="https://assets.infinitedrive.xyz/mainnet/network-data.json" target="_blank" rel="noopener">公式 network-data.json</a> の comet-rpc です。公開 Comet RPC はこのページのドメインへ CORS を許可しないため、照会・送信は同一オリジン中継 <code>/comet-rpc</code> を自動で優先します。</p>
+      <label for="rpcUrl">CometBFT RPC</label>
+      <input id="rpcUrl" value="https://comet-rpc.infinitedrive.xyz" autocomplete="off" spellcheck="false" />
+      <label for="lcdUrl">LCD / REST（任意・Keplr 提案用）</label>
+      <input id="lcdUrl" value="" placeholder="未設定可。自前ノードの :1317 など" autocomplete="off" spellcheck="false" />
+      <label for="evmRpcUrl">EVM JSON-RPC（MetaMask 用）</label>
+      <input id="evmRpcUrl" value="https://evm-rpc.infinitedrive.xyz" autocomplete="off" spellcheck="false" />
+      <div class="btn-row" style="margin-top:12px">
+        <button type="button" class="secondary" id="btnPing">接続テスト</button>
+        <button type="button" class="secondary" id="btnResetEndpoints">既定に戻す</button>
+      </div>
+      <div id="endpointStatus" class="status hidden" role="status"></div>
+    </details>
+
+    <dialog class="confirm" id="confirmDialog">
+      <form method="dialog">
+        <h3 id="confirmTitle">委任解除の確認</h3>
+        <div id="confirmBody"></div>
+        <div class="btn-row">
+          <button type="submit" value="cancel" class="secondary" id="confirmCancel">キャンセル</button>
+          <button type="submit" value="ok" class="danger" id="confirmOk">委任解除する</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <footer>
+      チェーン <span class="mono">infinite_421018-1</span> · 単位 <code>drop</code>（10¹⁸ drop = 1 [42]）<br />
+      <a href="https://scan.infinitedrive.xyz/" target="_blank" rel="noopener">エクスプローラー</a> ·
+      <a href="https://docs.infinitedrive.xyz/en/blockchain/overview/" target="_blank" rel="noopener">ドキュメント</a> ·
+      <a href="https://assets.infinitedrive.xyz/mainnet/network-data.json" target="_blank" rel="noopener">network-data.json</a>
+    </footer>
+  </div>
+
+  <script type="importmap">{"integrity":{"/vendor/cosmjs-21427771b1.js":"sha384-LlIbBKh/wLBt3W5/h/auRYcDdYJ0cnzFdA7Uv/hE8kZ2kIFbEwqn9tNULnXD2vlj","/vendor/ethers-c9f32311d4.js":"sha384-28Hyb8dMCaompANvx21DUbINzG8llswBAPu5bZIBOGrVzy7WxbMhc+YiMzFYxQI5"}}</script>
+  <script type="module" src="/app-dee88f430a.js" integrity="sha384-RSt7W9L4YjWAbNFOUKhU34WNAggBOrB8pKxky5biZUbHq7wY3pyX6DYs7gX1zISK" crossorigin="anonymous"></script>
+</body>
+</html>
