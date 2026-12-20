@@ -690,13 +690,13 @@ function assertValidatorAny(addr) {
 async function loadValidatorsEvm() {
   setStatus($("valStatus"), "バリデータを EVM プリコンパイル経由で取得中…");
   try {
-    const { BrowserProvider, Contract, formatEther } = await import("/vendor/ethers-c9f32311d4.js");
+    const { BrowserProvider, Contract, formatEther } = await import("/vendor/ethers-bb85369634.js");
     // Prefer injected provider when on MetaMask; else public RPC
     let provider;
     if (getEthereum() && state.wallet === "metamask") {
       provider = new BrowserProvider(getEthereum());
     } else {
-      const { JsonRpcProvider } = await import("/vendor/ethers-c9f32311d4.js");
+      const { JsonRpcProvider } = await import("/vendor/ethers-bb85369634.js");
       provider = new JsonRpcProvider(getEvmRpc());
     }
     const c = new Contract(EVM.stakingPrecompile, EVM.delegateAbi, provider);
@@ -770,7 +770,7 @@ async function delegateEvm() {
   try {
     const eth = getEthereum();
     await ensureInfiniteDriveChain(eth);
-    const { BrowserProvider, Contract } = await import("/vendor/ethers-c9f32311d4.js");
+    const { BrowserProvider, Contract } = await import("/vendor/ethers-bb85369634.js");
     const provider = new BrowserProvider(eth);
     const signer = await provider.getSigner();
     const from = await signer.getAddress();
@@ -846,7 +846,7 @@ function fmt42(drop) {
 }
 
 async function evmReadProvider() {
-  const { BrowserProvider, JsonRpcProvider } = await import("/vendor/ethers-c9f32311d4.js");
+  const { BrowserProvider, JsonRpcProvider } = await import("/vendor/ethers-bb85369634.js");
   if (getEthereum() && state.wallet === "metamask") return new BrowserProvider(getEthereum());
   return new JsonRpcProvider(getEvmRpc(), EVM.chainIdDec, { staticNetwork: true });
 }
@@ -868,7 +868,7 @@ async function queryRewardsCosmos(bech32Addr) {
 
 /** EVM query (Distribution precompile eth_call) */
 async function queryRewardsEvm(hexAddr) {
-  const { Interface } = await import("/vendor/ethers-c9f32311d4.js");
+  const { Interface } = await import("/vendor/ethers-bb85369634.js");
   const iface = new Interface(DIST.abi);
   const provider = await evmReadProvider();
   const ret = await provider.call({
@@ -1042,7 +1042,7 @@ async function claimEvm(validators) {
   }
   try {
     await ensureInfiniteDriveChain(eth);
-    const { BrowserProvider, Contract } = await import("/vendor/ethers-c9f32311d4.js");
+    const { BrowserProvider, Contract } = await import("/vendor/ethers-bb85369634.js");
     const signer = await new BrowserProvider(eth).getSigner();
     const from = await signer.getAddress(); // msg.sender must equal delegatorAddress
     state.address = from;
@@ -1188,7 +1188,7 @@ async function queryDelegationCosmos(bech, val) {
 }
 
 async function queryDelegationEvm(hex, val) {
-  const { Interface } = await import("/vendor/ethers-c9f32311d4.js");
+  const { Interface } = await import("/vendor/ethers-bb85369634.js");
   const iface = new Interface(UNBOND.abi);
   const provider = await evmReadProvider();
   let drop = "0";
@@ -1395,7 +1395,7 @@ async function prepareUndelegateEvm(val, amountDrop) {
   const eth = getEthereum();
   if (!eth) throw new Error("MetaMask が見つかりません");
   await ensureInfiniteDriveChain(eth);
-  const { BrowserProvider, Contract } = await import("/vendor/ethers-c9f32311d4.js");
+  const { BrowserProvider, Contract } = await import("/vendor/ethers-bb85369634.js");
   const signer = await new BrowserProvider(eth).getSigner();
   const from = await signer.getAddress(); // msg.sender must equal delegatorAddress
   state.address = from;
@@ -1639,7 +1639,7 @@ async function ensureValCache(force = false) {
     return;
   } catch (e) { console.warn("validators via Cosmos", e); }
   // EVM fallback (no moniker: the description field fails ABI decoding on this chain)
-  const { Interface } = await import("/vendor/ethers-c9f32311d4.js");
+  const { Interface } = await import("/vendor/ethers-bb85369634.js");
   const iface = new Interface(EVM.delegateAbi);
   const provider = await evmReadProvider();
   const out = iface.decodeFunctionResult("validators", await provider.call({
@@ -1805,7 +1805,7 @@ async function queryRedelegationsCosmos(bech) {
   return { list: out, source: "Cosmos RPC (x/staking Redelegations)" };
 }
 async function queryRedelegationsEvm(hex) {
-  const { Interface } = await import("/vendor/ethers-c9f32311d4.js");
+  const { Interface } = await import("/vendor/ethers-bb85369634.js");
   const iface = new Interface(REDEL.abi);
   const provider = await evmReadProvider();
   let res;
@@ -1951,7 +1951,7 @@ async function prepareRedelegateEvm(src, dst, amountDrop) {
   const eth = getEthereum();
   if (!eth) throw new Error("MetaMask が見つかりません");
   await ensureInfiniteDriveChain(eth);
-  const { BrowserProvider, Contract } = await import("/vendor/ethers-c9f32311d4.js");
+  const { BrowserProvider, Contract } = await import("/vendor/ethers-bb85369634.js");
   const signer = await new BrowserProvider(eth).getSigner();
   const from = await signer.getAddress(); // msg.sender must equal delegatorAddress
   state.address = from;
